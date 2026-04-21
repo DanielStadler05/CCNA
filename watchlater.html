@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watch Later Downloader</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #242424;
+      --border: #2e2e2e;
+      --text: #e8e8e8;
+      --muted: #888;
+      --accent: #ff4444;
+      --accent-hover: #ff6666;
+      --green: #4caf50;
+      --radius: 10px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    header h1 span { color: var(--accent); }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .count-badge {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 0.8rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      padding: 0.5rem 1.2rem;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+
+    .btn-sm {
+      padding: 0.3rem 0.7rem;
+      font-size: 0.75rem;
+      border-radius: 6px;
+    }
+
+    /* Auth screen */
+    #auth-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 80vh;
+      gap: 1.5rem;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    #auth-screen .icon {
+      font-size: 4rem;
+      line-height: 1;
+    }
+
+    #auth-screen h2 { font-size: 1.6rem; font-weight: 600; }
+
+    #auth-screen p {
+      color: var(--muted);
+      max-width: 420px;
+      line-height: 1.6;
+    }
+
+    #auth-screen .note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.8rem 1.2rem;
+      max-width: 420px;
+    }
+
+    /* Setup screen */
+    #setup-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 80vh;
+      gap: 1.5rem;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    #setup-screen h2 { font-size: 1.4rem; }
+
+    .setup-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      width: 100%;
+      max-width: 460px;
+      text-align: left;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .field input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.9rem;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: monospace;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+
+    .field .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+    }
+    .field .hint a { color: var(--accent); }
+
+    /* Main content */
+    #main-screen { display: none; padding: 1.5rem 2rem; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .toolbar input[type="search"] {
+      flex: 1;
+      min-width: 200px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.9rem;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .toolbar input[type="search"]:focus { border-color: var(--accent); }
+
+    .filter-tabs {
+      display: flex;
+      gap: 0.3rem;
+    }
+
+    .filter-tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.4rem 0.9rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+    }
+    .filter-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Video list */
+    #video-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .video-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 0.8rem 1rem;
+      transition: border-color 0.15s;
+    }
+    .video-card:hover { border-color: #444; }
+
+    .video-card.done {
+      opacity: 0.4;
+      display: none;
+    }
+
+    .video-card.done.show-done { display: flex; }
+
+    .checkbox-wrap {
+      flex-shrink: 0;
+      margin-top: 0.2rem;
+    }
+
+    .checkbox-wrap input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: var(--green);
+    }
+
+    .thumb {
+      flex-shrink: 0;
+      width: 130px;
+      height: 73px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: var(--surface2);
+    }
+
+    .video-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .video-title {
+      font-size: 0.9rem;
+      font-weight: 500;
+      line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .video-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .video-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.2rem;
+    }
+
+    .btn-download {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-download:hover { background: var(--accent-hover); }
+
+    .btn-yt {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-yt:hover { color: var(--text); }
+
+    /* Loading / empty */
+    .status-box {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--muted);
+    }
+    .status-box .big { font-size: 2.5rem; }
+    .status-box p { margin-top: 0.8rem; }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 1rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 1rem;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      max-width: 540px;
+      width: 100%;
+    }
+
+    .modal h3 { margin-bottom: 0.5rem; }
+    .modal p { color: var(--muted); font-size: 0.85rem; line-height: 1.6; margin-bottom: 1rem; }
+
+    .cmd-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.8rem 1rem;
+      font-family: monospace;
+      font-size: 0.8rem;
+      word-break: break-all;
+      margin-bottom: 1rem;
+      color: #a8ff78;
+    }
+
+    .modal-actions { display: flex; gap: 0.7rem; justify-content: flex-end; flex-wrap: wrap; }
+
+    /* Error toast */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #333;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.7rem 1.3rem;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      transition: transform 0.3s;
+      z-index: 300;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 600px) {
+      header { padding: 0.8rem 1rem; }
+      #main-screen { padding: 1rem; }
+      .thumb { width: 90px; height: 51px; }
+      .video-title { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>&#9654; Watch Later <span>Downloader</span></h1>
+  <div class="header-right">
+    <span class="count-badge" id="count-badge">0 videos</span>
+    <button class="btn-ghost btn-sm" id="btn-show-done" onclick="toggleShowDone()">Show completed</button>
+    <button class="btn-ghost btn-sm" id="btn-signout" style="display:none" onclick="signOut()">Sign out</button>
+  </div>
+</header>
+
+<!-- Setup screen (API credentials) -->
+<div id="setup-screen">
+  <div class="icon">&#128274;</div>
+  <h2>Setup API credentials</h2>
+  <p style="color:var(--muted);max-width:420px;line-height:1.6">
+    This app needs a Google OAuth Client ID and YouTube Data API key to access your private Watch Later playlist.
+  </p>
+  <div class="setup-fields">
+    <div class="field">
+      <label>OAuth 2.0 Client ID</label>
+      <input type="text" id="input-client-id" placeholder="xxxx.apps.googleusercontent.com" />
+      <div class="hint">
+        Create at <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console</a> &rarr; Credentials &rarr; OAuth 2.0 Client ID (Web application).
+        Add <code>https://danielstadler.se</code> as an Authorized JavaScript origin.
+      </div>
+    </div>
+    <div class="field">
+      <label>YouTube Data API v3 Key</label>
+      <input type="text" id="input-api-key" placeholder="AIza..." />
+      <div class="hint">
+        Same project &rarr; Credentials &rarr; API key. Enable <em>YouTube Data API v3</em> in Library.
+      </div>
+    </div>
+    <button class="btn-primary" onclick="saveCredentials()">Save &amp; Connect</button>
+  </div>
+</div>
+
+<!-- Auth screen -->
+<div id="auth-screen">
+  <div class="icon">&#127916;</div>
+  <h2>Watch Later Downloader</h2>
+  <p>Sign in with Google to load your private Watch Later playlist, track what you've downloaded, and grab yt-dlp commands in one click.</p>
+  <button class="btn-primary" id="btn-signin" onclick="handleSignIn()">Sign in with Google</button>
+  <p class="note">&#128274; Your data stays in your browser. Checked videos are stored in <code>localStorage</code> — nothing is sent anywhere.</p>
+  <button class="btn-ghost btn-sm" onclick="resetCredentials()">&#9881; Change API credentials</button>
+</div>
+
+<!-- Main screen -->
+<div id="main-screen">
+  <div class="toolbar">
+    <input type="search" id="search-input" placeholder="Search videos..." oninput="renderList()" />
+    <div class="filter-tabs">
+      <button class="filter-tab active" id="tab-pending" onclick="setFilter('pending')">Pending</button>
+      <button class="filter-tab" id="tab-all" onclick="setFilter('all')">All</button>
+    </div>
+    <button class="btn-ghost btn-sm" onclick="loadPlaylist(true)">&#8635; Refresh</button>
+  </div>
+  <div id="video-list">
+    <div class="status-box"><div class="spinner"></div><p>Loading playlist&hellip;</p></div>
+  </div>
+</div>
+
+<!-- Download modal -->
+<div class="modal-overlay" id="dl-modal" style="display:none" onclick="closeModal(event)">
+  <div class="modal">
+    <h3 id="modal-title">Download video</h3>
+    <p>Copy and run this command with <strong>yt-dlp</strong> to download the video. Or open in Cobalt for browser-based downloading.</p>
+    <div class="cmd-box" id="modal-cmd"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="document.getElementById('dl-modal').style.display='none'">Close</button>
+      <a id="modal-cobalt" href="#" target="_blank" rel="noopener">
+        <button class="btn-ghost">Open in Cobalt</button>
+      </a>
+      <button class="btn-primary" onclick="copyCmd()">Copy command</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  // ── Storage keys ──────────────────────────────────────────────────────────
+  const KEY_DONE    = 'wl_done_ids';      // Set of checked video IDs
+  const KEY_CACHE   = 'wl_playlist';     // Cached playlist JSON
+  const KEY_CLIENT  = 'wl_client_id';
+  const KEY_APIKEY  = 'wl_api_key';
+
+  // ── State ─────────────────────────────────────────────────────────────────
+  let allVideos    = [];
+  let doneIds      = new Set(JSON.parse(localStorage.getItem(KEY_DONE) || '[]'));
+  let currentFilter = 'pending';
+  let showDone     = false;
+  let tokenClient  = null;
+  let accessToken  = null;
+
+  // ── Credential helpers ───────────────────────────────────────────────────
+  function getClientId() { return localStorage.getItem(KEY_CLIENT) || ''; }
+  function getApiKey()   { return localStorage.getItem(KEY_APIKEY)  || ''; }
+
+  function saveCredentials() {
+    const cid = document.getElementById('input-client-id').value.trim();
+    const key = document.getElementById('input-api-key').value.trim();
+    if (!cid || !key) { toast('Both fields are required'); return; }
+    localStorage.setItem(KEY_CLIENT, cid);
+    localStorage.setItem(KEY_APIKEY, key);
+    showScreen('auth');
+    initGIS();
+  }
+
+  function resetCredentials() {
+    localStorage.removeItem(KEY_CLIENT);
+    localStorage.removeItem(KEY_APIKEY);
+    showScreen('setup');
+  }
+
+  // ── Screen management ────────────────────────────────────────────────────
+  function showScreen(name) {
+    document.getElementById('setup-screen').style.display = name === 'setup' ? 'flex' : 'none';
+    document.getElementById('auth-screen').style.display  = name === 'auth'  ? 'flex' : 'none';
+    document.getElementById('main-screen').style.display  = name === 'main'  ? 'block': 'none';
+    document.getElementById('btn-signout').style.display  = name === 'main'  ? ''     : 'none';
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  window.addEventListener('load', () => {
+    if (!getClientId() || !getApiKey()) {
+      showScreen('setup');
+      return;
+    }
+    showScreen('auth');
+    initGIS();
+  });
+
+  function initGIS() {
+    if (typeof google === 'undefined' || !google.accounts) {
+      setTimeout(initGIS, 300);
+      return;
+    }
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: getClientId(),
+      scope: 'https://www.googleapis.com/auth/youtube.readonly',
+      callback: onTokenResponse,
+    });
+  }
+
+  // ── Auth ──────────────────────────────────────────────────────────────────
+  function handleSignIn() {
+    if (!tokenClient) { toast('Still loading Google libraries, please wait…'); return; }
+    tokenClient.requestAccessToken();
+  }
+
+  function onTokenResponse(resp) {
+    if (resp.error) { toast('Auth error: ' + resp.error); return; }
+    accessToken = resp.access_token;
+    showScreen('main');
+    loadPlaylist(false);
+  }
+
+  function signOut() {
+    if (accessToken) google.accounts.oauth2.revoke(accessToken, () => {});
+    accessToken = null;
+    allVideos = [];
+    showScreen('auth');
+  }
+
+  // ── Playlist fetching ─────────────────────────────────────────────────────
+  async function loadPlaylist(force) {
+    if (!force) {
+      const cached = localStorage.getItem(KEY_CACHE);
+      if (cached) {
+        try { allVideos = JSON.parse(cached); renderList(); return; } catch(_) {}
+      }
+    }
+
+    document.getElementById('video-list').innerHTML =
+      '<div class="status-box"><div class="spinner"></div><p>Loading playlist&hellip;</p></div>';
+
+    allVideos = [];
+    let pageToken = '';
+
+    try {
+      do {
+        const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=WL&pageToken=${pageToken}&key=${getApiKey()}`;
+        const res = await fetch(url, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error((err.error && err.error.message) || res.statusText);
+        }
+        const data = await res.json();
+        for (const item of data.items || []) {
+          const s = item.snippet;
+          if (!s || !s.resourceId || s.resourceId.kind !== 'youtube#video') continue;
+          const vid = s.resourceId.videoId;
+          if (vid === 'deleted' || !vid) continue;
+          allVideos.push({
+            id: vid,
+            title: s.title || 'Untitled',
+            channel: s.videoOwnerChannelTitle || '',
+            thumb: (s.thumbnails && (s.thumbnails.medium || s.thumbnails.default || {}).url) || '',
+            publishedAt: s.publishedAt || '',
+          });
+        }
+        pageToken = data.nextPageToken || '';
+      } while (pageToken);
+
+      localStorage.setItem(KEY_CACHE, JSON.stringify(allVideos));
+      renderList();
+    } catch (e) {
+      document.getElementById('video-list').innerHTML =
+        `<div class="status-box"><p>&#10060; Error: ${e.message}</p><br><button class="btn-ghost" onclick="loadPlaylist(true)">Retry</button></div>`;
+    }
+  }
+
+  // ── Rendering ─────────────────────────────────────────────────────────────
+  function setFilter(f) {
+    currentFilter = f;
+    document.getElementById('tab-pending').classList.toggle('active', f === 'pending');
+    document.getElementById('tab-all').classList.toggle('active', f === 'all');
+    renderList();
+  }
+
+  function toggleShowDone() {
+    showDone = !showDone;
+    document.getElementById('btn-show-done').textContent = showDone ? 'Hide completed' : 'Show completed';
+    renderList();
+  }
+
+  function renderList() {
+    const query = document.getElementById('search-input').value.toLowerCase();
+    const list  = document.getElementById('video-list');
+
+    let videos = allVideos;
+
+    if (query) {
+      videos = videos.filter(v =>
+        v.title.toLowerCase().includes(query) ||
+        v.channel.toLowerCase().includes(query)
+      );
+    }
+
+    if (currentFilter === 'pending') {
+      videos = videos.filter(v => !doneIds.has(v.id));
+    }
+
+    updateBadge();
+
+    if (videos.length === 0) {
+      const msg = allVideos.length === 0
+        ? 'Your Watch Later playlist is empty or still loading.'
+        : currentFilter === 'pending'
+          ? 'All videos are marked as downloaded! &#127881;'
+          : 'No videos match your search.';
+      list.innerHTML = `<div class="status-box"><div class="big">&#127916;</div><p>${msg}</p></div>`;
+      return;
+    }
+
+    list.innerHTML = videos.map(v => videoCard(v)).join('');
+  }
+
+  function videoCard(v) {
+    const done = doneIds.has(v.id);
+    const doneClass = done ? ' done' + (showDone ? ' show-done' : '') : '';
+    const checked = done ? 'checked' : '';
+    const date = v.publishedAt ? new Date(v.publishedAt).toLocaleDateString() : '';
+    const thumb = v.thumb
+      ? `<img class="thumb" src="${esc(v.thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+      : `<div class="thumb"></div>`;
+
+    return `
+    <div class="video-card${doneClass}" id="card-${esc(v.id)}">
+      <div class="checkbox-wrap">
+        <input type="checkbox" title="Mark as downloaded" ${checked}
+          onchange="toggleDone('${esc(v.id)}', this.checked)" />
+      </div>
+      ${thumb}
+      <div class="video-info">
+        <div class="video-title" title="${esc(v.title)}">${esc(v.title)}</div>
+        <div class="video-meta">${esc(v.channel)}${date ? ' &nbsp;·&nbsp; ' + date : ''}</div>
+        <div class="video-actions">
+          <button class="btn-sm btn-download" onclick="openDownload('${esc(v.id)}', ${JSON.stringify(esc(v.title))})">
+            &#8681; Download
+          </button>
+          <a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">
+            <button class="btn-sm btn-yt">&#9654; Watch</button>
+          </a>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/"/g,'&quot;')
+      .replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Checkbox / done tracking ───────────────────────────────────────────────
+  function toggleDone(videoId, checked) {
+    if (checked) {
+      doneIds.add(videoId);
+    } else {
+      doneIds.delete(videoId);
+    }
+    localStorage.setItem(KEY_DONE, JSON.stringify([...doneIds]));
+
+    // Hide/show card immediately without full re-render
+    const card = document.getElementById('card-' + videoId);
+    if (card) {
+      if (checked) {
+        card.classList.add('done');
+        if (!showDone) card.classList.remove('show-done');
+      } else {
+        card.classList.remove('done', 'show-done');
+      }
+    }
+    updateBadge();
+  }
+
+  function updateBadge() {
+    const pending = allVideos.filter(v => !doneIds.has(v.id)).length;
+    const total   = allVideos.length;
+    document.getElementById('count-badge').textContent =
+      total ? `${pending} / ${total} pending` : '0 videos';
+  }
+
+  // ── Download modal ────────────────────────────────────────────────────────
+  function openDownload(videoId, title) {
+    const url = `https://www.youtube.com/watch?v=${videoId}`;
+    const cmd = `yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best" "${url}"`;
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-cmd').textContent   = cmd;
+    document.getElementById('modal-cobalt').href = `https://cobalt.tools/?url=${encodeURIComponent(url)}`;
+    document.getElementById('dl-modal').style.display = 'flex';
+  }
+
+  function closeModal(e) {
+    if (e.target === document.getElementById('dl-modal'))
+      document.getElementById('dl-modal').style.display = 'none';
+  }
+
+  function copyCmd() {
+    const cmd = document.getElementById('modal-cmd').textContent;
+    navigator.clipboard.writeText(cmd).then(() => toast('Command copied!')).catch(() => {
+      // fallback
+      const el = document.createElement('textarea');
+      el.value = cmd; document.body.appendChild(el);
+      el.select(); document.execCommand('copy');
+      document.body.removeChild(el);
+      toast('Command copied!');
+    });
+  }
+
+  // ── Toast ─────────────────────────────────────────────────────────────────
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+  }
+</script>
+
+<!-- Google Identity Services (OAuth) -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+</body>
+</html>
